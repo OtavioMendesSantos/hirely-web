@@ -1,10 +1,11 @@
 <app-layout pageTitle="Applications">
   <div class="flex flex-col gap-6 pb-8">
-    <section hlmCard>
+    <section hlmCard class="[--card-spacing:--spacing(6)]">
       <div hlmCardHeader>
-        <h1 hlmCardTitle>Applications</h1>
+        <h1 hlmCardTitle class="font-heading text-xl font-bold">Applications</h1>
         <p hlmCardDescription>
-          Search your applications across every stage, including archived ones.
+          Search your applications across every stage. Restore an archived one to bring it back to
+          your dashboard.
         </p>
       </div>
       <div hlmCardContent class="flex flex-col gap-4">
@@ -186,6 +187,7 @@
                   <th hlmTh scope="col">Status</th>
                   <th hlmTh scope="col">Created</th>
                   <th hlmTh scope="col">State</th>
+                  <th hlmTh scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody hlmTBody>
@@ -226,6 +228,14 @@
                         }}</span>
                       }
                     </td>
+                    <td hlmTd class="text-right">
+                      @if (application.archivedAt) {
+                        <ng-container
+                          [ngTemplateOutlet]="archivedActions"
+                          [ngTemplateOutletContext]="{ $implicit: application }"
+                        />
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -234,13 +244,7 @@
         </div>
         <div class="flex flex-col gap-3 md:hidden">
           @for (application of applications(); track application.id) {
-            <a
-              hlmCard
-              [routerLink]="['/applications', application.id]"
-              (click)="rememberPosition()"
-              [attr.aria-labelledby]="'mobile-application-' + application.id"
-              class="group focus-visible:outline-ring min-w-0 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
+            <article hlmCard class="relative min-w-0">
               <div hlmCardHeader class="min-w-0">
                 <div class="flex items-center justify-between gap-2">
                   <span
@@ -260,11 +264,16 @@
                 </div>
                 <h2
                   hlmCardTitle
-                  [id]="'mobile-application-' + application.id"
                   class="font-heading mt-2 line-clamp-2 min-w-0 font-semibold wrap-anywhere"
                   [title]="application.jobTitle"
                 >
-                  {{ application.jobTitle }}
+                  <!-- The ::after overlay keeps the whole card clickable without nesting buttons in a link. -->
+                  <a
+                    [routerLink]="['/applications', application.id]"
+                    (click)="rememberPosition()"
+                    class="focus-visible:outline-ring rounded-xl after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >{{ application.jobTitle }}</a
+                  >
                 </h2>
                 <p hlmCardDescription class="flex min-w-0 items-center gap-1.5">
                   <ng-icon name="lucideBuilding" size="14" class="shrink-0" aria-hidden="true" />
@@ -296,15 +305,24 @@
                 </dl>
               </div>
               <div hlmCardFooter class="justify-between gap-2">
-                <span class="text-primary text-xs font-semibold">View application</span>
-                <ng-icon
-                  name="lucideArrowUpRight"
-                  size="16"
-                  class="text-primary shrink-0"
-                  aria-hidden="true"
-                />
+                @if (application.archivedAt) {
+                  <div class="relative z-10 flex flex-1 gap-2">
+                    <ng-container
+                      [ngTemplateOutlet]="archivedActions"
+                      [ngTemplateOutletContext]="{ $implicit: application }"
+                    />
+                  </div>
+                } @else {
+                  <span class="text-primary text-xs font-semibold">View application</span>
+                  <ng-icon
+                    name="lucideArrowUpRight"
+                    size="16"
+                    class="text-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                }
               </div>
-            </a>
+            </article>
           }
         </div>
       }
@@ -333,4 +351,34 @@
       </button>
     </nav>
   </div>
+  <ng-template #archivedActions let-application>
+    <div class="flex items-center justify-end gap-2">
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        [disabled]="!!restoring()"
+        (click)="restore(application)"
+      >
+        <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />
+        {{ restoring() === application.id ? 'Restoring…' : 'Restore' }}
+      </button>
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        [attr.aria-label]="'Delete ' + application.jobTitle"
+        (click)="askDelete(application)"
+      >
+        <ng-icon name="lucideTrash2" size="16" aria-hidden="true" />
+      </button>
+    </div>
+  </ng-template>
+  <app-delete-confirmation
+    [open]="!!deleteTarget()"
+    [pending]="deleting()"
+    [error]="deleteError()"
+    (cancelled)="deleteTarget.set(null)"
+    (confirmed)="confirmDelete()"
+  />
 </app-layout>

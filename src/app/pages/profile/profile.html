@@ -1,7 +1,7 @@
 <app-layout pageTitle="Profile">
-  <section hlmCard class="mx-auto max-w-3xl p-6 sm:p-8">
+  <section hlmCard class="mx-auto max-w-3xl p-6">
     <div hlmCardHeader class="border-border-subtle mb-6 border-b p-0 pb-4">
-      <h3 hlmCardTitle class="font-heading text-on-surface text-xl font-bold">Your profile</h3>
+      <h1 hlmCardTitle class="font-heading text-on-surface text-xl font-bold">Your profile</h1>
       <p class="text-on-surface-variant mt-1 text-sm">Your name and email address.</p>
     </div>
     <div class="space-y-4">
@@ -39,7 +39,7 @@
   </section>
   <section
     hlmCard
-    class="mx-auto mt-6 max-w-3xl p-6 sm:p-8"
+    class="mx-auto mt-6 max-w-3xl p-6"
     aria-labelledby="preferences-heading"
     [attr.aria-busy]="preferencesService.loading() || preferencesService.saving()"
   >
@@ -87,7 +87,7 @@
             <label hlmFieldLabel for="auto-archive-days">Auto-archive after</label>
             <p hlmFieldDescription id="auto-archive-description">
               Archive applications after this many days without activity. Overdue applications move
-              on the next automatic check. You can always restore them from Archived.
+              on the next automatic check. You can always restore them from Applications.
             </p>
           </div>
           <hlm-native-select

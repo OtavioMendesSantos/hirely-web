@@ -52,8 +52,8 @@ export class ApplicationDetailPage implements OnInit {
     this.pageTitle.set(app.jobTitle);
     this.breadcrumbItems.set([
       {
-        label: app.archivedAt ? 'Archived' : 'Dashboard',
-        link: app.archivedAt ? '/archived' : '/dashboard',
+        label: app.archivedAt ? 'Applications' : 'Dashboard',
+        link: app.archivedAt ? '/applications' : '/dashboard',
       },
       { label: app.jobTitle },
     ]);

@@ -301,7 +301,10 @@ export class ApplicationDetailContentComponent implements OnInit {
           if (this.isModal() || this.dialogRef) {
             this.dialogRef?.close({ deleted: true });
           } else {
-            this.router.navigate([app.archivedAt ? '/archived' : '/dashboard']);
+            this.router.navigate(
+              [app.archivedAt ? '/applications' : '/dashboard'],
+              app.archivedAt ? { queryParams: { archive_state: 'archived' } } : {}
+            );
           }
         },
         error: (err) => {

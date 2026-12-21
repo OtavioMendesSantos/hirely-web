@@ -48,8 +48,7 @@ export const routes: Routes = [
   },
   {
     path: 'archived',
-    loadComponent: () => import('./pages/archived/archived').then((c) => c.Archived),
-    canActivate: [authGuard],
+    redirectTo: '/applications?archive_state=archived',
   },
   {
     path: 'profile',

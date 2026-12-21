@@ -32,6 +32,8 @@ describe('Applications list', () => {
       requests.push(request);
       return request;
     }),
+    restoreApplication: vi.fn(() => new BehaviorSubject(undefined)),
+    deleteApplication: vi.fn(() => new BehaviorSubject(undefined)),
   };
   const router = {
     currentNavigation: () => ({ trigger: navigationTrigger, extras: { state: navigationState } }),
@@ -216,5 +218,23 @@ describe('Applications list', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('restores and deletes archived applications, reloading the current page', () => {
+    const page = pageWith({ archive_state: 'archived' });
+    const archived = { ...application, archivedAt: '2026-02-01' };
+    requests.at(-1)!.next({ applications: [archived], total_count: 1 });
+    const before = service.queryApplications.mock.calls.length;
+
+    page.restore(archived);
+    expect(service.restoreApplication).toHaveBeenCalledWith('a');
+    expect(page.restoring()).toBeNull();
+
+    page.askDelete(archived);
+    expect(page.deleteTarget()).toBe(archived);
+    page.confirmDelete();
+    expect(service.deleteApplication).toHaveBeenCalledWith('a');
+    expect(page.deleteTarget()).toBeNull();
+    expect(service.queryApplications.mock.calls.length).toBe(before + 2);
   });
 });
