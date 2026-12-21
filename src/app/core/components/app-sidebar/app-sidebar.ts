@@ -9,7 +9,6 @@ import {
   lucideChevronsUpDown,
   lucideKey,
   lucideList,
-  lucideArchive,
 } from '@ng-icons/lucide';
 import { HlmSidebarImports } from '@spartan-ng/helm/sidebar';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -36,7 +35,6 @@ import { UserMenuComponent } from '../user-menu/user-menu';
       lucideChevronsUpDown,
       lucideKey,
       lucideList,
-      lucideArchive,
     }),
   ],
   templateUrl: './app-sidebar.html',

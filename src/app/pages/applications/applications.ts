@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import {
   lucideBriefcaseBusiness,
   lucideFilter,
@@ -22,6 +23,8 @@ import {
   lucideBuilding,
   lucideArrowUpRight,
   lucideArchive,
+  lucideRotateCcw,
+  lucideTrash2,
 } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -43,6 +46,7 @@ import {
 } from '../../core/models/application.model';
 import { ApplicationService } from '../../core/services/application';
 import { AuthService } from '../../core/services/auth';
+import { DeleteConfirmationComponent } from '../../shared/components/delete-confirmation/delete-confirmation';
 
 const METRIC_DESCRIPTION: Record<ApplicationMetric, string> = {
   interviews:
@@ -62,6 +66,7 @@ const METRIC_DESCRIPTION: Record<ApplicationMetric, string> = {
     FormsModule,
     RouterLink,
     AppLayoutComponent,
+    DeleteConfirmationComponent,
     NgIcon,
     ...HlmBadgeImports,
     ...HlmButtonImports,
@@ -82,6 +87,8 @@ const METRIC_DESCRIPTION: Record<ApplicationMetric, string> = {
       lucideBuilding,
       lucideArrowUpRight,
       lucideArchive,
+      lucideRotateCcw,
+      lucideTrash2,
     }),
   ],
   templateUrl: './applications.html',
@@ -119,6 +126,10 @@ export class Applications {
   readonly dateError = signal<string | null>(null);
   readonly cursors = signal<(string | undefined)[]>([undefined]);
   readonly nextToken = signal<string | undefined>(undefined);
+  readonly restoring = signal<string | null>(null);
+  readonly deleteTarget = signal<Application | null>(null);
+  readonly deleting = signal(false);
+  readonly deleteError = signal<string | null>(null);
   readonly statusPresentation = APPLICATION_STATUS_PRESENTATION;
   readonly statusOptions = (
     Object.keys(APPLICATION_STATUS_PRESENTATION) as ApplicationStatus[]
@@ -163,6 +174,10 @@ export class Applications {
         this.cursors.set([undefined]);
         this.loading.set(false);
         this.error.set(null);
+        this.restoring.set(null);
+        this.deleteTarget.set(null);
+        this.deleting.set(false);
+        this.deleteError.set(null);
         // A cursor belongs to an account; remove it before reading with another account.
         if (accountId && this.lastParams?.get('page_token'))
           this.navigate({ page_token: null }, true);
@@ -338,6 +353,58 @@ export class Applications {
     if (this.loading() || this.cursors().length === 1) return;
     this.cursors.update((values) => values.slice(0, -1));
     this.navigate({ page_token: this.cursors().at(-1) || null });
+  }
+
+  restore(application: Application) {
+    const accountId = this.auth.currentUser()?.id;
+    if (!accountId || this.restoring()) return;
+    this.restoring.set(application.id);
+    this.service
+      .restoreApplication(application.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (this.auth.currentUser()?.id !== accountId) return;
+          this.restoring.set(null);
+          toast.success('Application restored');
+          this.load();
+        },
+        error: () => {
+          if (this.auth.currentUser()?.id !== accountId) return;
+          this.restoring.set(null);
+          toast.error("Couldn't restore the application. Try again.");
+        },
+      });
+  }
+
+  askDelete(application: Application) {
+    this.deleteError.set(null);
+    this.deleteTarget.set(application);
+  }
+
+  confirmDelete() {
+    const target = this.deleteTarget();
+    const accountId = this.auth.currentUser()?.id;
+    if (!accountId || !target || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    this.service
+      .deleteApplication(target.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (this.auth.currentUser()?.id !== accountId) return;
+          this.deleting.set(false);
+          this.deleteTarget.set(null);
+          toast.success('Application deleted');
+          this.load();
+        },
+        error: () => {
+          if (this.auth.currentUser()?.id !== accountId) return;
+          this.deleting.set(false);
+          this.deleteError.set("Couldn't delete the application. Try again.");
+        },
+      });
   }
 
   rememberPosition() {
